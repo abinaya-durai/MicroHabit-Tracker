@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MicroHabit Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        #habit-form {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            padding: 8px;
+            width: 200px;
+            margin-right: 10px;
+        }
+
+        button {
+            padding: 8px 12px;
+            background: #007BFF;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+            width: 350px;
+        }
+
+        li {
+            background: white;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: green;
+        }
+
+        .percent {
+            margin-left: 10px;
+            font-size: 0.9em;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <h1>MicroHabit Tracker</h1>
+
+    <div id="habit-form">
+        <input type="text" id="habit-input" placeholder="Enter new habit">
+        <button onclick="addHabit()">Add Habit</button>
+        <button onclick="resetAll()">Reset All</button>
+    </div>
+
+    <ul id="habit-list"></ul>
+
+    <script>
+        // Load habits from LocalStorage or initialize
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+
+        // Save habits to LocalStorage
+        function saveHabits() {
+            localStorage.setItem('habits', JSON.stringify(habits));
+        }
+
+        // Add a new habit
+        function addHabit() {
+            const input = document.getElementById('habit-input');
+            const habit = input.value.trim();
+            if(habit === "") return;
+
+            habits.push({ name: habit, doneDates: [] }); // doneDates stores completed days
+            input.value = "";
+            saveHabits();
+            renderHabits();
+        }
+
+        // Toggle habit completion for today
+        function toggleHabit(index) {
+            const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+            const doneDates = habits[index].doneDates;
+            const todayIndex = doneDates.indexOf(today);
+
+            if(todayIndex === -1) {
+                doneDates.push(today); // mark done
+            } else {
+                doneDates.splice(todayIndex, 1); // unmark
+            }
+
+            saveHabits();
+            renderHabits();
+        }
+
+        // Delete habit
+        function deleteHabit(index) {
+            habits.splice(index, 1);
+            saveHabits();
+            renderHabits();
+        }
+
+        // Reset all progress
+        function resetAll() {
+            if(confirm("Are you sure you want to reset all habits?")) {
+                habits = [];
+                saveHabits();
+                renderHabits();
+            }
+        }
+
+        // Render habits with percentage
+        function renderHabits() {
+            const list = document.getElementById('habit-list');
+            list.innerHTML = "";
+
+            const today = new Date().toISOString().split('T')[0];
+
+            habits.forEach((habit, index) => {
+                const li = document.createElement('li');
+
+                // Habit name
+                const name = document.createElement('span');
+                name.textContent = habit.name;
+                if(habit.doneDates.includes(today)) name.classList.add('completed');
+                name.onclick = () => toggleHabit(index);
+
+                // Completion percentage
+                const percent = document.createElement('span');
+                const totalDays = habit.doneDates.length;
+                const completionPercent = totalDays > 0 ? Math.min(Math.round((totalDays / 30) * 100), 100) : 0;
+                percent.textContent = completionPercent + "%";
+                percent.classList.add('percent');
+
+                // Delete button
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = "Delete";
+                deleteBtn.onclick = () => deleteHabit(index);
+
+                li.appendChild(name);
+                li.appendChild(percent);
+                li.appendChild(deleteBtn);
+                list.appendChild(li);
+            });
+        }
+
+        renderHabits();
+    </script>
+</body>
+</html>
